@@ -38,10 +38,22 @@ public class ConsoleRunner implements ApplicationRunner
 				return;
 			}
 			final String question = input.nextLine().strip();
-			if (question.equalsIgnoreCase("/exit"))
-			{
-				return;
+			if(question.startsWith("/")) {
+				if (question.equalsIgnoreCase("/help"))
+				{
+					System.out.println(messages.getString("help"));
+				}
+				else if (question.equalsIgnoreCase("/exit"))
+				{
+					return;
+				}
+				else {
+					System.out.println(messages.getString("unknownCommand"));
+				}
+
+				continue;
 			}
+
 			if (question.equalsIgnoreCase("/save"))
 			{
 				if (lastAnswer == null)
