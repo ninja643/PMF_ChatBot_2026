@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import ni.ac.rs.pmf.oop2.chatbot.core.application.ChatService;
 import ni.ac.rs.pmf.oop2.chatbot.core.client.LlmClientException;
 import ni.ac.rs.pmf.oop2.chatbot.core.model.Answer;
+import ni.ac.rs.pmf.oop2.chatbot.core.model.AnswerStatus;
 import ni.ac.rs.pmf.oop2.chatbot.core.model.SourceReference;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -11,11 +12,14 @@ import org.springframework.boot.ApplicationRunner;
 import java.nio.charset.StandardCharsets;
 import java.util.ResourceBundle;
 import java.util.Scanner;
+import java.io.IOException;
+import java.nio.file.Path;
 
 @RequiredArgsConstructor
 public class ConsoleRunner implements ApplicationRunner
 {
 	private final ChatService chatService;
+	private final MarkdownExporter markdownExporter = new MarkdownExporter();
 
 	@Override
 	public void run(final ApplicationArguments args)
@@ -23,6 +27,8 @@ public class ConsoleRunner implements ApplicationRunner
 		final ResourceBundle messages = ResourceBundle.getBundle("console");
 		final Scanner input = new Scanner(System.in, StandardCharsets.UTF_8);
 		System.out.println(messages.getString("intro"));
+		String lastQuestion = null;
+		Answer lastAnswer = null;
 		while (true)
 		{
 			System.out.print(messages.getString("prompt"));
@@ -48,13 +54,40 @@ public class ConsoleRunner implements ApplicationRunner
 				continue;
 			}
 
+			if (question.equalsIgnoreCase("/save"))
+			{
+				if (lastAnswer == null)
+				{
+					System.out.println(messages.getString("save.empty"));
+					continue;
+				}
+
+				try
+				{
+					final Path path = markdownExporter.export(lastQuestion, lastAnswer);
+					System.out.println(messages.getString("save.success") + " " + path);
+				}
+				catch (final IOException exception)
+				{
+					System.err.println(messages.getString("save.error"));
+				}
+
+				continue;
+			}
 			if (question.isEmpty())
 			{
 				continue;
 			}
 			try
 			{
-				printAnswer(chatService.answer(question), messages);
+				final Answer answer = chatService.answer(question);
+				printAnswer(answer, messages);
+
+				if (answer.getStatus() == AnswerStatus.ANSWERED)
+				{
+					lastQuestion = question;
+					lastAnswer = answer;
+				}
 			}
 			catch (final LlmClientException exception)
 			{
