@@ -47,6 +47,26 @@ public class ConsoleRunner implements ApplicationRunner
 				{
 					return;
 				}
+				else if (question.equalsIgnoreCase("/save"))
+				{
+					if (lastAnswer == null)
+					{
+						System.out.println(messages.getString("save.empty"));
+						continue;
+					}
+
+					try
+					{
+						final Path path = markdownExporter.export(lastQuestion, lastAnswer);
+						System.out.println(messages.getString("save.success") + " " + path);
+					}
+					catch (final IOException exception)
+					{
+						System.err.println(messages.getString("save.error"));
+					}
+
+					continue;
+				}
 				else {
 					System.out.println(messages.getString("unknownCommand"));
 				}
@@ -54,26 +74,7 @@ public class ConsoleRunner implements ApplicationRunner
 				continue;
 			}
 
-			if (question.equalsIgnoreCase("/save"))
-			{
-				if (lastAnswer == null)
-				{
-					System.out.println(messages.getString("save.empty"));
-					continue;
-				}
 
-				try
-				{
-					final Path path = markdownExporter.export(lastQuestion, lastAnswer);
-					System.out.println(messages.getString("save.success") + " " + path);
-				}
-				catch (final IOException exception)
-				{
-					System.err.println(messages.getString("save.error"));
-				}
-
-				continue;
-			}
 			if (question.isEmpty())
 			{
 				continue;
@@ -91,7 +92,7 @@ public class ConsoleRunner implements ApplicationRunner
 			}
 			catch (final LlmClientException exception)
 			{
-				System.err.println(messages.getString("error"));
+				System.err.println(messages.getString("serviceUnavailable"));
 			}
 		}
 	}
