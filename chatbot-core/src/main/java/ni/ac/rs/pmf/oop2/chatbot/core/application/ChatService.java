@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 public class ChatService
 {
 	private final LlmClient client;
+	static final int maxQuestionLength = 500;
 
 	public Answer answer(final String question)
 	{
@@ -16,6 +17,11 @@ public class ChatService
 		{
 			throw new IllegalArgumentException("Question must contain text.");
 		}
-		return client.answer(question.strip());
+		String questionStripped = question.strip();
+		if(questionStripped.length() > maxQuestionLength)
+		{
+			throw new IllegalArgumentException("Question can't be longer than " + maxQuestionLength +  " characters!");
+		}
+		return client.answer(questionStripped);
 	}
 }
